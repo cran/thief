@@ -4,75 +4,103 @@
 \alias{thief}
 \title{Temporal hierarchical forecasting}
 \usage{
-thief(y, m = frequency(y), h = m * 2, comb = c("struc", "mse", "ols",
-  "bu", "shr", "sam"), usemodel = c("ets", "arima", "theta", "naive",
-  "snaive"), forecastfunction = NULL, aggregatelist = NULL, ...)
+thief(
+  y,
+  m = NULL,
+  h = frequency(y) * 2,
+  comb = c("struc", "mse", "ols", "bu", "shr", "sam"),
+  usemodel = c("ets", "arima", "theta", "naive", "snaive"),
+  forecastfunction = NULL,
+  aggregatelist = NULL,
+  ...
+)
 }
 \arguments{
-\item{y}{Time series input}
+\item{y}{Time series input. The seasonal period is \code{frequency(y)}.}
 
-\item{m}{Seasonal period}
+\item{m}{Deprecated. The seasonal period is always taken from \code{frequency(y)}.}
 
-\item{h}{Forecast horizon}
+\item{h}{Forecast horizon, a positive whole number. Defaults to two
+seasonal periods.}
 
 \item{comb}{Combination method of temporal hierarchies, taking one of the following values:
-\describe{
-  \item{"struc"}{Structural scaling - weights from temporal hierarchy}
-  \item{"mse"}{Variance scaling - weights from in-sample MSE}
-  \item{"ols"}{Unscaled OLS combination weights}
-  \item{"bu"}{Bottom-up combination -- i.e., all aggregate forecasts are ignored.}
-  \item{"shr"}{GLS using a shrinkage (to block diagonal) estimate of residuals}
-  \item{"sam"}{GLS using sample covariance matrix of residuals}
+\itemize{
+\item \code{"struc"}: Structural scaling - weights from temporal hierarchy
+\item \code{"mse"}: Variance scaling - weights from in-sample MSE
+\item \code{"ols"}: Unscaled OLS combination weights
+\item \code{"bu"}: Bottom-up combination -- i.e., all aggregate forecasts are ignored.
+\item \code{"shr"}: GLS using a shrinkage (to block diagonal) estimate of residuals
+\item \code{"sam"}: GLS using sample covariance matrix of residuals
 }}
 
 \item{usemodel}{Model used for forecasting each aggregation level:
-\describe{
-  \item{"ets"}{exponential smoothing, using the \code{\link[forecast]{ets}} function.}
-  \item{"arima"}{arima, using the \code{\link[forecast]{auto.arima}} function.}
-  \item{"theta"}{theta method, using the \code{\link[forecast]{thetaf}} function.}
-  \item{"naive"}{random walk forecasts}
-  \item{"snaive"}{seasonal naive forecasts, based on the last year of observed data.}
+\itemize{
+\item \code{"ets"}: exponential smoothing, using the \code{\link[forecast:ets]{forecast::ets()}} function.
+\item \code{"arima"}: arima, using the \code{\link[forecast:auto.arima]{forecast::auto.arima()}} function.
+\item \code{"theta"}: theta method, using the \code{\link[forecast:thetaf]{forecast::thetaf()}} function.
+\item \code{"naive"}: random walk forecasts
+\item \code{"snaive"}: seasonal naive forecasts, based on the last year of observed data.
 }}
 
 \item{forecastfunction}{User-defined function to be used instead of \code{usemodel}. The
 function must take a time series as the first argument, and the forecast horizon
 as the second argument. It must return an object of class \code{forecast}.}
 
-\item{aggregatelist}{User-selected list of forecast aggregates to consider}
+\item{aggregatelist}{Optional vector of the orders of temporal aggregation
+to use, as in \code{\link[=tsaggregates]{tsaggregates()}}. It must include 1 (the series itself) and
+\code{frequency(y)} (the annual series). By default, all factors of
+\code{frequency(y)} are used.}
 
 \item{...}{Arguments to be passed to the time series modelling function
-(such as \code{ets} or \code{auto.arima}), or to \code{forecastfunction}.}
+(such as \code{ets} or \code{auto.arima}), or to \code{forecastfunction}. They are used at
+every level of aggregation, so they must suit both seasonal and
+non-seasonal series: for example, \code{model = "AAA"} in \code{\link[forecast:ets]{forecast::ets()}}
+fails for the annual series.}
 }
 \value{
-forecast object.
+forecast object. It contains the reconciled point forecasts (\code{mean}),
+fitted values and residuals, but no prediction intervals.
 }
 \description{
 Takes a time series as input and produces forecasts using
-the temporal hierarchical approach of Athanasopoulos et al (2016).
+the temporal hierarchical approach of Athanasopoulos et al (2017).
 }
 \details{
 This function computes the temporal aggregates of \code{y} using
-\code{\link{tsaggregates}}, then calculates all forecasts using the model function
+\code{\link[=tsaggregates]{tsaggregates()}}, then calculates all forecasts using the model function
 specified by \code{usemodel} or \code{forecastfunction}, and finally reconciles the
-forecasts using \code{\link{reconcilethief}}. The reconciled forecasts of \code{y}
+forecasts using \code{\link[=reconcilethief]{reconcilethief()}}. The reconciled forecasts of \code{y}
 are returned.
+
+\code{\link[forecast:ets]{forecast::ets()}} cannot model seasonal periods greater than 24. With the
+default \code{usemodel = "ets"}, any level with a higher frequency (such as the
+weekly and fortnightly levels of weekly data) is modelled without
+seasonality, with a warning. Use \code{usemodel = "arima"} or a
+\code{forecastfunction} such as \code{\link[forecast:stlf]{forecast::stlf()}} to model that seasonality.
 }
 \examples{
-\dontrun{
+\donttest{
 
 # Select ARIMA models for all series using auto.arima()
-z <- thief(AEdemand[,12], usemodel='arima')
+z <- thief(AEdemand[, 12], usemodel = "arima")
 plot(z)
 
 # Use your own function
-ftbats <- function(y,h,...){forecast(tbats(y),h,...)}
-z <- thief(AEdemand[,12], forecastfunction=ftbats)
+ftbats <- function(y, h, ...) {
+  forecast(tbats(y), h, ...)
+}
+z <- thief(AEdemand[, 12], forecastfunction = ftbats)
 plot(z)
 }
-
+}
+\references{
+Athanasopoulos, G., Hyndman, R.J., Kourentzes, N., and
+Petropoulos, F. (2017) Forecasting with temporal hierarchies.
+\emph{European Journal of Operational Research}, \strong{262}(1), 60--74.
+\doi{10.1016/j.ejor.2017.02.046}
 }
 \seealso{
-\code{\link{reconcilethief}}
+\code{\link[=reconcilethief]{reconcilethief()}}
 }
 \author{
 Rob J Hyndman and Nikolaos Kourentzes

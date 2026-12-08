@@ -10,25 +10,30 @@
 \method{autoplot}{tsaggregates}(object, series = "all", ...)
 }
 \arguments{
-\item{x}{\code{tsaggregates} object, produced by \code{\link{tsaggregates}}.}
+\item{x}{\code{tsaggregates} object, produced by \code{\link[=tsaggregates]{tsaggregates()}}.}
 
-\item{series}{The indexes of the series to plot. By default, all series are plotted.}
+\item{series}{The series to plot, given by their indexes or names. By
+default, all series are plotted.}
 
-\item{...}{Other arguments passed to \code{\link[stats]{plot.ts}}
-or \code{\link[forecast]{autoplot.ts}}.}
+\item{...}{Other arguments passed to \code{\link[stats:plot.ts]{stats::plot.ts()}}
+or \code{\link[forecast:autoplot.ts]{forecast::autoplot.ts()}}.}
 
-\item{object}{\code{tsaggregates} object, produced by \code{\link{tsaggregates}}.}
+\item{object}{\code{tsaggregates} object, produced by \code{\link[=tsaggregates]{tsaggregates()}}.}
+}
+\value{
+\code{plot()} is called for its side effect and returns \code{NULL}
+invisibly. \code{autoplot()} returns a ggplot object.
 }
 \description{
 Plots all temporal aggregations of a time series
 }
 \examples{
 deathagg <- tsaggregates(USAccDeaths)
-plot(deathagg, series=c(1,2,4,6))
+plot(deathagg, series = c(1, 2, 4, 6))
+plot(deathagg, series = c("Monthly", "Annual"))
 
 library(ggplot2)
 autoplot(deathagg)
-
 }
 \author{
 Rob J Hyndman

@@ -4,8 +4,14 @@
 \alias{reconcilethief}
 \title{Reconcile temporal hierarchical forecasts}
 \usage{
-reconcilethief(forecasts, comb = c("struc", "mse", "ols", "bu", "shr", "sam"),
-  mse = NULL, residuals = NULL, returnall = TRUE, aggregatelist = NULL)
+reconcilethief(
+  forecasts,
+  comb = c("struc", "mse", "ols", "bu", "shr", "sam"),
+  mse = NULL,
+  residuals = NULL,
+  returnall = TRUE,
+  aggregatelist = NULL
+)
 }
 \arguments{
 \item{forecasts}{List of forecasts. Each element must be a time series of forecasts,
@@ -14,34 +20,36 @@ The number of forecasts should be equal to k times the seasonal period for each 
 where k is the same across all series.}
 
 \item{comb}{Combination method of temporal hierarchies, taking one of the following values:
-\describe{
-  \item{"struc"}{Structural scaling - weights from temporal hierarchy}
-  \item{"mse"}{Variance scaling - weights from in-sample MSE}
-  \item{"ols"}{Unscaled OLS combination weights}
-  \item{"bu"}{Bottom-up combination -- i.e., all aggregate forecasts are ignored.}
-  \item{"shr"}{GLS using a shrinkage (to block diagonal) estimate of residuals}
-  \item{"sam"}{GLS using sample covariance matrix of residuals}
+\itemize{
+\item \code{"struc"}: Structural scaling - weights from temporal hierarchy
+\item \code{"mse"}: Variance scaling - weights from in-sample MSE
+\item \code{"ols"}: Unscaled OLS combination weights
+\item \code{"bu"}: Bottom-up combination -- i.e., all aggregate forecasts are ignored.
+\item \code{"shr"}: GLS using a shrinkage (to block diagonal) estimate of residuals
+\item \code{"sam"}: GLS using sample covariance matrix of residuals
 }}
 
 \item{mse}{A vector of one-step MSE values corresponding to each of the forecast series.}
 
 \item{residuals}{List of residuals corresponding to each of the forecast models.
-Each element must be a time series of residuals. If \code{forecast} contains a list of
+Each element must be a time series of residuals. If \code{forecasts} contains a list of
 forecast objects, then the residuals will be extracted automatically and this argument
 is not needed. However, it will be used if not \code{NULL}.}
 
 \item{returnall}{If \code{TRUE}, a list of time series corresponding to the first argument
 is returned, but now reconciled. Otherwise, only the most disaggregated series is returned.}
 
-\item{aggregatelist}{(optional) User-selected list of forecast aggregates to consider}
+\item{aggregatelist}{Deprecated. The aggregation levels are taken from the
+frequencies of \code{forecasts}.}
 }
 \value{
-List of reconciled forecasts in the same format as \code{forecast}.
+List of reconciled forecasts in the same format as \code{forecasts}, ordered
+from the most disaggregated to the most aggregated series.
 If \code{returnall==FALSE}, only the most disaggregated series is returned.
 }
 \description{
 Takes forecasts of time series at all levels of temporal aggregation
-and combines them using the temporal hierarchical approach of Athanasopoulos et al (2016).
+and combines them using the temporal hierarchical approach of Athanasopoulos et al (2017).
 }
 \examples{
 # Construct aggregates
@@ -49,23 +57,28 @@ aggts <- tsaggregates(USAccDeaths)
 
 # Compute forecasts
 fc <- list()
-for(i in seq_along(aggts))
-  fc[[i]] <- forecast(auto.arima(aggts[[i]]), h=2*frequency(aggts[[i]]))
+for (i in seq_along(aggts)) {
+  fc[[i]] <- forecast(auto.arima(aggts[[i]]), h = 2 * frequency(aggts[[i]]))
+}
 
 # Reconcile forecasts
 reconciled <- reconcilethief(fc)
 
 # Plot forecasts before and after reconcilation
-par(mfrow=c(2,3))
-for(i in seq_along(fc))
-{
-  plot(reconciled[[i]], main=names(aggts)[i])
-  lines(fc[[i]]$mean, col='red')
+par(mfrow = c(2, 3))
+for (i in seq_along(fc)) {
+  plot(reconciled[[i]], main = names(aggts)[i])
+  lines(fc[[i]]$mean, col = "red")
 }
-
+}
+\references{
+Athanasopoulos, G., Hyndman, R.J., Kourentzes, N., and
+Petropoulos, F. (2017) Forecasting with temporal hierarchies.
+\emph{European Journal of Operational Research}, \strong{262}(1), 60--74.
+\doi{10.1016/j.ejor.2017.02.046}
 }
 \seealso{
-\code{\link{thief}}, \code{\link{tsaggregates}}
+\code{\link[=thief]{thief()}}, \code{\link[=tsaggregates]{tsaggregates()}}
 }
 \author{
 Rob J Hyndman
